@@ -17,7 +17,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { isUUID } from 'class-validator'
 import { WishFamily } from '../database/entities/wish.entity'
-import { BrowseWishesDto, CreateWishDto, UpdateWishDto } from './dto/wish.dto'
+import { BrowseWishesDto, CreateWishDto, UpdateWishDto, EndorsersQueryDto } from './dto/wish.dto'
 import { Actor, WishesService } from './wishes.service'
 
 @ApiTags('wishes')
@@ -45,34 +45,37 @@ export class WishesController {
   @Get('mine')
   @ApiOperation({ summary: 'List wishes proposed or endorsed by the current actor' })
   mine(
+    @Query() query: BrowseWishesDto,
     @Param('family', new ParseEnumPipe(WishFamily)) family: WishFamily,
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
   ) {
-    return this.service.mine(family, this.actor(userId, orgId, role))
+    return this.service.mine(family, this.actor(userId, orgId, role), query)
   }
 
   @Get('categories')
   @ApiOperation({ summary: 'List active wish categories' })
-  categories(
+  async categories(
     @Param('family', new ParseEnumPipe(WishFamily)) family: WishFamily,
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
   ) {
-    return this.service.categories(family, this.actor(userId, orgId, role))
+    return {
+      data: { categories: await this.service.categories(family, this.actor(userId, orgId, role)) },
+    }
   }
 
   @Get(':id')
-  findOne(
+  async findOne(
     @Param('family', new ParseEnumPipe(WishFamily)) family: WishFamily,
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
   ) {
-    return this.service.findOne(family, id, this.actor(userId, orgId, role))
+    return { data: await this.service.findOne(family, id, this.actor(userId, orgId, role)) }
   }
 
   @Post()
@@ -135,12 +138,13 @@ export class WishesController {
 
   @Get(':id/endorsers')
   endorsers(
+    @Query() query: EndorsersQueryDto,
     @Param('family', new ParseEnumPipe(WishFamily)) family: WishFamily,
     @Param('id', ParseUUIDPipe) id: string,
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
   ) {
-    return this.service.endorsers(family, id, this.actor(userId, orgId, role))
+    return this.service.endorsers(family, id, this.actor(userId, orgId, role), query)
   }
 }

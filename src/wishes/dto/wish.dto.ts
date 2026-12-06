@@ -62,7 +62,21 @@ export class BrowseWishesDto {
   @IsOptional()
   @IsIn(['newest', 'most_endorsed'])
   sort: 'newest' | 'most_endorsed' = 'newest'
-  @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1
+  @ApiPropertyOptional({ description: 'Opaque cursor returned by this screen' })
+  @IsOptional()
+  @IsString()
+  cursor?: string
+  @ApiPropertyOptional({ default: 20, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit = 20
+}
+
+export class EndorsersQueryDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() cursor?: string
   @ApiPropertyOptional({ default: 20, maximum: 50 })
   @IsOptional()
   @Type(() => Number)

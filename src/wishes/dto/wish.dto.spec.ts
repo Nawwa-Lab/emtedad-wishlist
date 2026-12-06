@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
-import { CreateWishDto } from './wish.dto'
+import { BrowseWishesDto, EndorsersQueryDto, CreateWishDto } from './wish.dto'
 
 const input = {
   title: 'Legal support',
@@ -33,4 +33,19 @@ describe('CreateWishDto category', () => {
     const dto = plainToInstance(CreateWishDto, { ...input, category })
     expect(await validate(dto)).not.toHaveLength(0)
   })
+})
+
+describe('screen cursor query DTOs', () => {
+  it.each([BrowseWishesDto, EndorsersQueryDto])(
+    'preserves opaque string cursors in %p',
+    async (QueryDto) => {
+      const cursor = Buffer.from(JSON.stringify({ page: 2, binding: 'screen' })).toString(
+        'base64url',
+      )
+      const dto = plainToInstance(QueryDto, { cursor, limit: '1' })
+      expect(await validate(dto)).toHaveLength(0)
+      expect(dto.cursor).toBe(cursor)
+      expect(dto.limit).toBe(1)
+    },
+  )
 })
