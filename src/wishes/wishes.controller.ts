@@ -17,7 +17,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { isUUID } from 'class-validator'
 import { WishFamily } from '../database/entities/wish.entity'
-import { BrowseWishesDto, CreateWishDto, UpdateWishDto, EndorsersQueryDto } from './dto/wish.dto'
+import { BrowseWishesDto, CreateWishDto, EndorsersQueryDto, UpdateWishDto } from './dto/wish.dto'
 import { Actor, WishesService } from './wishes.service'
 
 @ApiTags('wishes')
