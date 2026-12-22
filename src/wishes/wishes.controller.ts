@@ -24,10 +24,19 @@ import { Actor, WishesService } from './wishes.service'
 @Controller('wishes/:family')
 export class WishesController {
   constructor(private readonly service: WishesService) {}
-  private actor(userId: string, orgId: string | undefined, role: string): Actor {
+  private actor(
+    userId: string,
+    orgId: string | undefined,
+    role: string,
+    context: string | undefined,
+    family: WishFamily,
+  ): Actor {
     if (!isUUID(userId) || (orgId && !isUUID(orgId)))
       throw new BadRequestException('Invalid identity headers')
-    return { userId, orgId, role }
+    // Community wishes are personal: a member acting in community context carries no org,
+    // mirroring the marketplace caller() convention. Network wishes keep the org.
+    const community = family === WishFamily.COMMUNITY && context === 'community'
+    return { userId, orgId: community ? undefined : orgId, role }
   }
 
   @Get()
@@ -38,8 +47,9 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.browse(family, query, this.actor(userId, orgId, role))
+    return this.service.browse(family, query, this.actor(userId, orgId, role, context, family))
   }
 
   @Get('mine')
@@ -50,8 +60,9 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.mine(family, this.actor(userId, orgId, role), query)
+    return this.service.mine(family, this.actor(userId, orgId, role, context, family), query)
   }
 
   @Get('categories')
@@ -61,9 +72,15 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
     return {
-      data: { categories: await this.service.categories(family, this.actor(userId, orgId, role)) },
+      data: {
+        categories: await this.service.categories(
+          family,
+          this.actor(userId, orgId, role, context, family),
+        ),
+      },
     }
   }
 
@@ -74,8 +91,15 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return { data: await this.service.findOne(family, id, this.actor(userId, orgId, role)) }
+    return {
+      data: await this.service.findOne(
+        family,
+        id,
+        this.actor(userId, orgId, role, context, family),
+      ),
+    }
   }
 
   @Post()
@@ -86,8 +110,9 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.create(family, dto, this.actor(userId, orgId, role))
+    return this.service.create(family, dto, this.actor(userId, orgId, role, context, family))
   }
 
   @Put(':id')
@@ -98,8 +123,9 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.update(family, id, dto, this.actor(userId, orgId, role))
+    return this.service.update(family, id, dto, this.actor(userId, orgId, role, context, family))
   }
 
   @Delete(':id')
@@ -110,8 +136,9 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.remove(family, id, this.actor(userId, orgId, role))
+    return this.service.remove(family, id, this.actor(userId, orgId, role, context, family))
   }
 
   @Post(':id/endorse')
@@ -121,8 +148,9 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.endorse(family, id, this.actor(userId, orgId, role))
+    return this.service.endorse(family, id, this.actor(userId, orgId, role, context, family))
   }
 
   @Delete(':id/endorse')
@@ -132,8 +160,9 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.unendorse(family, id, this.actor(userId, orgId, role))
+    return this.service.unendorse(family, id, this.actor(userId, orgId, role, context, family))
   }
 
   @Get(':id/endorsers')
@@ -144,7 +173,13 @@ export class WishesController {
     @Headers('x-user-id') userId: string,
     @Headers('x-org-id') orgId: string | undefined,
     @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
   ) {
-    return this.service.endorsers(family, id, this.actor(userId, orgId, role), query)
+    return this.service.endorsers(
+      family,
+      id,
+      this.actor(userId, orgId, role, context, family),
+      query,
+    )
   }
 }
