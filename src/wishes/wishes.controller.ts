@@ -17,7 +17,13 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { isUUID } from 'class-validator'
 import { WishFamily } from '../database/entities/wish.entity'
-import { BrowseWishesDto, CreateWishDto, EndorsersQueryDto, UpdateWishDto } from './dto/wish.dto'
+import {
+  BrowseWishesDto,
+  CreateWishDto,
+  EndorsersQueryDto,
+  SearchWishesDto,
+  UpdateWishDto,
+} from './dto/wish.dto'
 import { Actor, WishesService } from './wishes.service'
 
 @ApiTags('wishes')
@@ -82,6 +88,19 @@ export class WishesController {
         ),
       },
     }
+  }
+
+  @Get('search')
+  @ApiOperation({ summary: 'Type-ahead search for similar wishes' })
+  search(
+    @Param('family', new ParseEnumPipe(WishFamily)) family: WishFamily,
+    @Query() query: SearchWishesDto,
+    @Headers('x-user-id') userId: string,
+    @Headers('x-org-id') orgId: string | undefined,
+    @Headers('x-user-role') role: string,
+    @Headers('x-active-context') context: string | undefined,
+  ) {
+    return this.service.search(family, query, this.actor(userId, orgId, role, context, family))
   }
 
   @Get(':id')

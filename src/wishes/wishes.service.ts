@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import {
   BadRequestException,
   ConflictException,
@@ -7,14 +6,16 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
+import { createHash } from 'node:crypto'
 import { DataSource, QueryFailedError, Repository } from 'typeorm'
 import { WishEndorsement } from '../database/entities/wish-endorsement.entity'
 import { Wish, WishFamily, WishStatus } from '../database/entities/wish.entity'
 import { RabbitmqService } from '../rabbitmq/rabbitmq.service'
 import {
   BrowseWishesDto,
-  EndorsersQueryDto,
   CreateWishDto,
+  EndorsersQueryDto,
+  SearchWishesDto,
   UpdateWishDto,
   WISH_TAG_PATTERN,
 } from './dto/wish.dto'
@@ -157,6 +158,43 @@ export class WishesService {
   async mine(family: WishFamily, actor: Actor, query: BrowseWishesDto = new BrowseWishesDto()) {
     this.validateActor(family, actor, true)
     return this.browse(family, query, actor, true)
+  }
+
+  async search(family: WishFamily, query: SearchWishesDto, actor: Actor) {
+    this.validateActor(family, actor)
+    const q = `%${query.q.trim()}%`
+    const qb = this.wishes
+      .createQueryBuilder('w')
+      .leftJoin(WishEndorsement, 'e', 'e.wishId = w.wishId')
+      .addSelect('COUNT(e.endorsementId)', 'endorsementCount')
+      .where('w.family = :family AND w.status = :status', { family, status: WishStatus.ACTIVE })
+      .andWhere('(w.title ILIKE :q OR w.description ILIKE :q)', { q })
+      .groupBy('w.wishId')
+      .orderBy('"endorsementCount"', 'DESC')
+      .addOrderBy('w.wishId', 'DESC')
+      .limit(query.limit)
+    const rows = await qb.getRawAndEntities()
+    const endorsedIds = new Set(
+      (
+        await this.endorsements.find({
+          where: this.actorWhere(family, actor),
+          select: { wishId: true },
+        })
+      ).map((e) => e.wishId),
+    )
+    return {
+      data: {
+        items: rows.entities.map((wish, i) =>
+          this.present(
+            wish,
+            Number(rows.raw[i]?.endorsementCount ?? 0),
+            endorsedIds.has(wish.wishId),
+            actor,
+            true,
+          ),
+        ),
+      },
+    }
   }
 
   async categories(family: WishFamily, actor: Actor) {

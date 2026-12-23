@@ -1,3 +1,4 @@
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
@@ -12,7 +13,6 @@ import {
   Max,
   Min,
 } from 'class-validator'
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 
 export const WISH_TAG_PATTERN =
   /^[\p{L}\p{M}\p{N}]+(?:[-'’][\p{L}\p{M}\p{N}]+)*(?: [\p{L}\p{M}\p{N}]+(?:[-'’][\p{L}\p{M}\p{N}]+)*)?$/u
@@ -73,6 +73,21 @@ export class BrowseWishesDto {
   @Min(1)
   @Max(50)
   limit = 20
+}
+
+export class SearchWishesDto {
+  @ApiProperty({ minLength: 2 })
+  @IsString()
+  @Length(2, 200)
+  @Transform(({ value }) => value?.trim())
+  q: string
+  @ApiPropertyOptional({ default: 10, maximum: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  limit = 10
 }
 
 export class EndorsersQueryDto {
